@@ -22,5 +22,11 @@ npx playwright install chromium   # só na primeira vez: baixa o navegador dos t
 npm test
 ```
 
+Se o computador já tem outro Chromium e não dá para baixar o do Playwright, aponte para ele:
+
+```bash
+CHROMIUM_PATH=/caminho/do/chromium npm run test:e2e
+```
+
 Rode antes de publicar mudanças: se algum teste ficar com ✘, alguma coisa
 que funcionava parou de funcionar.

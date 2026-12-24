@@ -8,7 +8,7 @@
 // a cada atualização — só se mudar a lista ARQUIVOS_BASE.
 // ============================================================
 
-const VERSAO = "idiomex-v8";
+const VERSAO = "idiomex-v9";
 
 const ARQUIVOS_BASE = [
   "./",
@@ -30,6 +30,7 @@ const ARQUIVOS_BASE = [
   "js/conversa.js",
   "js/checklist.js",
   "js/tela-dividida.js",
+  "js/copiar-aulas.js",
   "js/sala-professor.js",
   "assets/icones.svg",
   "assets/logo.png",
