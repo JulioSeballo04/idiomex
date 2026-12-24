@@ -994,7 +994,7 @@ audio.player-documento { background: transparent; }
 }
 
 /* ---------- Caixas de aviso do app (no lugar das do navegador) ---------- */
-#modal-caixa, #modal-confirmar-whatsapp, #modal-editar-aula, #modal-lembretes, #modal-conversa {
+#modal-caixa, #modal-confirmar-whatsapp, #modal-editar-aula, #modal-lembretes, #modal-conversa, #modal-copiar-aulas {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
@@ -1005,7 +1005,7 @@ audio.player-documento { background: transparent; }
   z-index: 1300;
 }
 #modal-confirmar-whatsapp { z-index: 1250; }
-#modal-lembretes, #modal-conversa { z-index: 1200; } /* as caixas de aviso abrem por cima */
+#modal-lembretes, #modal-conversa, #modal-copiar-aulas { z-index: 1200; } /* as caixas de aviso abrem por cima */
 .caixa-do-app { max-width: 420px; }
 .texto-caixa, .texto-confirmar-whatsapp { white-space: pre-wrap; margin: 0 0 1.1rem; line-height: 1.5; }
 .campo-caixa { width: 100%; padding: 0.6em 0.7em; border-radius: 8px; border: 1px solid var(--borda); margin-bottom: 1rem; }
@@ -1623,3 +1623,25 @@ body.tela-dividida .abas-professor .btn-dividir-tela { flex: 0 0 auto; padding: 
   .linha-sala { flex-wrap: wrap; }
   .linha-sala > input, .linha-sala > select { min-width: 0; flex: 1 1 100%; }
 }
+
+/* ---------- Copiar aulas de um dia para outro ---------- */
+.acoes-cabecalho-dia { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.acoes-cabecalho-dia .btn { display: inline-flex; align-items: center; gap: 0.3rem; }
+.acoes-cabecalho-dia .icone { width: 0.95em; height: 0.95em; }
+.modal-conteudo.modal-copiar-aulas { max-width: 520px; max-height: 90vh; overflow-y: auto; }
+.modal-copiar-aulas h3 { display: flex; align-items: center; gap: 0.4rem; }
+.lista-copiar-aulas { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.6rem 0 1rem; }
+.item-copiar-aula {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.7rem;
+  border: 1px solid var(--borda); border-radius: 10px; background: var(--bg); cursor: pointer; font-size: 0.9rem;
+}
+.item-copiar-aula input { width: 1.1rem; height: 1.1rem; accent-color: var(--acento); }
+.hora-copiar { font-weight: 700; white-space: nowrap; }
+.nome-copiar { flex: 1; min-width: 100px; }
+.linha-copiar-destino { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; font-size: 0.9rem; }
+.linha-copiar-destino label { font-weight: 600; min-width: 120px; }
+.linha-copiar-destino input, .linha-copiar-destino select {
+  padding: 0.45em 0.6em; border-radius: 8px; border: 1px solid var(--borda); background: var(--bg); color: var(--ink); font: inherit;
+}
+.resumo-copiar { font-size: 0.88rem; color: var(--ink-soft); margin: 0.4rem 0 0.8rem; }
+.acoes-copiar { display: flex; flex-wrap: wrap; gap: 0.5rem; }

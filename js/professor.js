@@ -2759,7 +2759,10 @@ function renderizarDetalheDiaProfessor() {
       <div class="detalhe-dia-professor-conteudo">
         <div class="cabecalho-dia-professor">
           <h3 id="titulo-dia-professor" style="font-size:0.95rem;"></h3>
-          <button class="btn btn-secundario btn-mini" onclick="abrirMarcarAula('', diaSelecionadoProfessor)">Marcar aula neste dia</button>
+          <div class="acoes-cabecalho-dia">
+            <button class="btn btn-secundario btn-mini" onclick="abrirMarcarAula('', diaSelecionadoProfessor)">Marcar aula neste dia</button>
+            <button class="btn btn-secundario btn-mini" id="btn-copiar-aulas-dia" onclick="abrirCopiarAulas(diaSelecionadoProfessor)">${icone("copy")} Copiar aulas deste dia</button>
+          </div>
         </div>
         <div id="lista-aulas-dia-professor"></div>
         <div class="compromissos-dia-professor">

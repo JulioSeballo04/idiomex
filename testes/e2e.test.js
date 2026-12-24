@@ -14,7 +14,8 @@ function dataDaqui(dias) {
 
 (async () => {
   const servidor = await h.subirSite();
-  const browser = await h.chromium.launch();
+  // CHROMIUM_PATH: outro Chromium já instalado, quando o do Playwright não está baixado
+  const browser = await h.chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const ctxP = await h.novoContexto(browser);
   const prof = await h.novaPagina(ctxP);
   const ctxA = await h.novoContexto(browser);
@@ -2225,6 +2226,77 @@ function dataDaqui(dias) {
     });
     esperar(pl.erros.length === 0, 'erros: ' + pl.erros.join('; '));
     await ctxL.close();
+  }
+
+  console.log('\nCopiar as aulas de um dia para outro');
+  {
+    const ctxC = await h.novoContexto(browser);
+    const pc = await h.novaPagina(ctxC);
+    await h.cadastrar(pc, { tipo: 'professor', nome: 'Caio Copia', email: `caio-copia-${id}@t.com` });
+    await pc.waitForURL('**/professor.html', { timeout: 10000 });
+    await pc.waitForFunction(() => /^PROF-/.test(document.getElementById('codigo-professor').textContent), null, { timeout: 10000 });
+    const codigoCaio = await pc.textContent('#codigo-professor');
+    const ctxT = await h.novoContexto(browser);
+    const ted = await h.novaPagina(ctxT);
+    await h.cadastrar(ted, { tipo: 'aluno', nome: 'Ted', email: `ted-${id}@t.com`, codigo: codigoCaio });
+    await ted.waitForURL('**/dicionario.html', { timeout: 10000 });
+    await pc.waitForFunction(() => alunosCache.some((a) => a.nome === 'Ted'), null, { timeout: 10000 });
+    // Uma terça com 2 aulas (Ted, do app, e Lia, sem app) e, na terça seguinte, um horário já ocupado
+    await pc.click('#btn-aba-alunos');
+    await pc.fill('#input-nome-sem-app', 'Lia');
+    await pc.click('.secao-alunos-sem-app button:has-text("Adicionar aluno")');
+    await pc.waitForFunction(() => alunosSemAppCache.some((a) => a.nome === 'Lia'), null, { timeout: 8000 });
+    const dias = await pc.evaluate(async () => {
+      const lia = alunosSemAppCache.find((a) => a.nome === 'Lia').id;
+      const d = new Date(); d.setDate(d.getDate() + 2);
+      const origem = chaveDataISO(d);
+      const destino = (() => { const x = new Date(`${origem}T12:00:00`); x.setDate(x.getDate() + 7); return chaveDataISO(x); })();
+      const depois = (() => { const x = new Date(`${origem}T12:00:00`); x.setDate(x.getDate() + 14); return chaveDataISO(x); })();
+      const ted = alunosCache.find((a) => a.nome === 'Ted');
+      await agendarAula(professorIdAtual, origem, '14:00', '15:00', 'online', ted.id, 'Ted', false, 'en', 'agendada');
+      await agendarAula(professorIdAtual, origem, '16:30', '17:30', 'presencial', lia, 'Lia', false, 'en', 'agendada', false, true);
+      await agendarAula(professorIdAtual, destino, '16:00', '17:00', 'online', ted.id, 'Ted', false, 'en', 'agendada');
+      await new Promise((r) => { const t = setInterval(() => { if (aulasCache.length >= 3) { clearInterval(t); r(); } }, 100); });
+      return { origem, destino, depois };
+    });
+
+    await caso('professor copia as aulas de uma terça para a próxima (e a seguinte); horário ocupado é pulado', async () => {
+      await pc.click('#btn-aba-agenda');
+      await pc.evaluate((d) => { diaSelecionadoProfessor = d; mesCalendarioProfessor = new Date(`${d}T12:00:00`); mesCalendarioProfessor.setDate(1); montarCalendarioProfessor(); }, dias.origem);
+      await pc.click('#btn-copiar-aulas-dia');
+      await pc.waitForSelector('#modal-copiar-aulas:not(.modal-oculto) .item-copiar-aula >> nth=1', { timeout: 5000 });
+      esperar((await pc.$$('.item-copiar-aula input:checked')).length === 2, 'as aulas não vieram marcadas');
+      esperar((await pc.inputValue('#copiar-para')) === dias.destino, 'o destino não sugeriu a mesma terça da semana seguinte');
+      await pc.selectOption('#copiar-semanas', '1');
+      esperar(/4 aulas/.test(await pc.textContent('#resumo-copiar')), 'resumo: ' + await pc.textContent('#resumo-copiar'));
+      await pc.click('#btn-confirmar-copiar');
+      await pc.waitForSelector('#status-copiar-aulas:has-text("3 aulas copiadas")', { timeout: 15000 });
+      esperar(/16:30 Lia \(bate com a aula de Ted às 16:00\)/.test(await pc.textContent('#status-copiar-aulas')), 'não explicou a aula pulada: ' + await pc.textContent('#status-copiar-aulas'));
+      const copiadas = await pc.evaluate((ds) => aulasCache.filter((a) => [ds.destino, ds.depois].includes(a.data) && a.status === 'agendada')
+        .map((a) => `${a.data === ds.destino ? 'D1' : 'D2'} ${a.horaInicio} ${a.alunoNome} ${a.modalidade} ${a.horaFim}${a.foraDaGrade ? ' fora' : ''}`).sort(), dias);
+      esperar(JSON.stringify(copiadas) === JSON.stringify(['D1 14:00 Ted online 15:00', 'D1 16:00 Ted online 17:00', 'D2 14:00 Ted online 15:00', 'D2 16:30 Lia presencial 17:30 fora']),
+        'aulas: ' + JSON.stringify(copiadas));
+      await pc.click('#modal-copiar-aulas .btn-fechar-modal');
+    });
+
+    await caso('o aluno do app recebe um aviso só com as aulas copiadas', async () => {
+      await ted.waitForFunction(() => notificacoesCache.some((n) => n.tipo === 'aula-marcada' && /2 aulas/.test(n.texto)), null, { timeout: 8000 });
+      const avisos = await ted.evaluate(() => notificacoesCache.filter((n) => n.tipo === 'aula-marcada').length);
+      esperar(avisos === 1, `recebeu ${avisos} avisos`);
+    });
+
+    await caso('copiar para o mesmo dia ou para um dia que já passou é recusado', async () => {
+      await pc.click('#btn-copiar-aulas-dia');
+      await pc.fill('#copiar-para', dias.origem);
+      await pc.click('#btn-confirmar-copiar');
+      await pc.waitForSelector('#status-copiar-aulas:has-text("mesmo dia")', { timeout: 3000 });
+      await pc.fill('#copiar-para', '2020-01-07');
+      await pc.click('#btn-confirmar-copiar');
+      await pc.waitForSelector('#status-copiar-aulas:has-text("ainda vai chegar")', { timeout: 3000 });
+      await pc.click('#modal-copiar-aulas .btn-fechar-modal');
+    });
+    esperar(pc.erros.length === 0 && ted.erros.length === 0, 'erros: ' + [...pc.erros, ...ted.erros].join('; '));
+    await ctxC.close(); await ctxT.close();
   }
 
   console.log('\nConta');
